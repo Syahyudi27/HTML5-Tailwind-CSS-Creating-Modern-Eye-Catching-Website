@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Simulasi KPR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6 flex justify-center items-center min-h-screen">
+
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-md border border-gray-200 p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-1">Simulasi Kredit Pemilikan Rumah (KPR)</h2>
+        <p class="text-sm text-gray-500 mb-6">Masukkan rincian harga dan pinjaman untuk melihat estimasi cicilan bulanan.</p>
+
+        <form id="formKpr" class="space-y-4">
+            <!-- Input Harga Properti -->
+            <div>
+                <label for="hargaProperti" class="block text-sm font-medium text-gray-700 mb-1">
+                    Harga Properti (Rp)
+                </label>
+                <input type="number" id="hargaProperti" value="1400000000" min="0" required
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    placeholder="Contoh: 1400000000">
+            </div>
+
+            <!-- Input Uang Muka (DP) -->
+            <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                    <label for="dpNominal" class="block text-sm font-medium text-gray-700 mb-1">
+                        Uang Muka / DP (Rp)
+                    </label>
+                    <input type="number" id="dpNominal" value="280000000" min="0" required
+                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label for="dpPersen" class="block text-sm font-medium text-gray-700 mb-1">
+                        DP (%)
+                    </label>
+                    <input type="number" id="dpPersen" value="20" min="0" max="99" step="0.1"
+                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Input Suku Bunga & Tenor -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="sukuBunga" class="block text-sm font-medium text-gray-700 mb-1">
+                        Suku Bunga (% / Tahun)
+                    </label>
+                    <input type="number" id="sukuBunga" value="4.5" min="0" max="50" step="0.01" required
+                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label for="tenor" class="block text-sm font-medium text-gray-700 mb-1">
+                        Jangka Waktu (Tahun)
+                    </label>
+                    <input type="number" id="tenor" value="15" min="1" max="30" required
+                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Tombol Hitung -->
+            <button type="submit"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg transition duration-200">
+                Hitung Cicilan KPR
+            </button>
+        </form>
+
+        <!-- Hasil Simulasi -->
+        <div id="hasilBox" class="mt-6 p-5 bg-blue-50 border border-blue-100 rounded-xl space-y-3">
+            <div>
+                <p class="text-xs font-medium text-blue-700 uppercase tracking-wide">Estimasi Cicilan per Bulan</p>
+                <p id="hasilCicilan" class="text-2xl font-extrabold text-blue-900 mt-0.5">Rp 0</p>
+            </div>
+
+            <div class="border-t border-blue-200 pt-3 grid grid-cols-2 gap-2 text-sm">
+                <div>
+                    <p class="text-gray-500 text-xs">Plafon Pinjaman</p>
+                    <p id="hasilPlafon" class="font-semibold text-gray-800">Rp 0</p>
+                </div>
+                <div>
+                    <p class="text-gray-500 text-xs">Total Pembayaran</p>
+                    <p id="hasilTotal" class="font-semibold text-gray-800">Rp 0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('formKpr');
+        const inputHarga = document.getElementById('hargaProperti');
+        const inputDpNominal = document.getElementById('dpNominal');
+        const inputDpPersen = document.getElementById('dpPersen');
+        const inputBunga = document.getElementById('sukuBunga');
+        const inputTenor = document.getElementById('tenor');
+
+        const formatRupiah = (angka) => {
+            return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
+        };
+
+        // Sinkronisasi otomatis DP Persen -> DP Nominal
+        inputDpPersen.addEventListener('input', () => {
+            const harga = parseFloat(inputHarga.value) || 0;
+            const persen = parseFloat(inputDpPersen.value) || 0;
+            inputDpNominal.value = Math.round(harga * (persen / 100));
+            hitungKpr();
+        });
+
+        // Sinkronisasi otomatis DP Nominal -> DP Persen
+        inputDpNominal.addEventListener('input', () => {
+            const harga = parseFloat(inputHarga.value) || 0;
+            const dp = parseFloat(inputDpNominal.value) || 0;
+            if (harga > 0) {
+                inputDpPersen.value = ((dp / harga) * 100).toFixed(1);
+            }
+            hitungKpr();
+        });
+
+        // Update DP Nominal jika harga properti diubah
+        inputHarga.addEventListener('input', () => {
+            const harga = parseFloat(inputHarga.value) || 0;
+            const persen = parseFloat(inputDpPersen.value) || 0;
+            inputDpNominal.value = Math.round(harga * (persen / 100));
+            hitungKpr();
+        });
+
+        // Hitung otomatis saat bunga atau tenor diubah
+        inputBunga.addEventListener('input', hitungKpr);
+        inputTenor.addEventListener('input', hitungKpr);
+
+        function hitungKpr() {
+            const harga = parseFloat(inputHarga.value) || 0;
+            const dp = parseFloat(inputDpNominal.value) || 0;
+            const bungaTahunan = parseFloat(inputBunga.value) || 0;
+            const tenorTahun = parseInt(inputTenor.value) || 1;
+
+            const plafon = Math.max(0, harga - dp);
+            const totalBulan = tenorTahun * 12;
+            const bungaBulanan = (bungaTahunan / 100) / 12;
+
+            let cicilanPerBulan = 0;
+
+            if (plafon > 0) {
+                if (bungaBulanan === 0) {
+                    cicilanPerBulan = plafon / totalBulan;
+                } else {
+                    const faktor = Math.pow(1 + bungaBulanan, totalBulan);
+                    cicilanPerBulan = (plafon * (bungaBulanan * faktor)) / (faktor - 1);
+                }
+            }
+
+            const totalPembayaran = cicilanPerBulan * totalBulan;
+
+            document.getElementById('hasilCicilan').textContent = formatRupiah(cicilanPerBulan);
+            document.getElementById('hasilPlafon').textContent = formatRupiah(plafon);
+            document.getElementById('hasilTotal').textContent = formatRupiah(totalPembayaran);
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            hitungKpr();
+        });
+
+        // Jalankan perhitungan pertama kali saat halaman dimuat
+        hitungKpr();
+    </script>
+</body>
+</html>
